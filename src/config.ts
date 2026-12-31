@@ -61,29 +61,36 @@ export function getConfigLabel(): string {
 
 export function readClaudeConfig(): ClaudeConfig {
 	const configPath = getConfigPath();
-	try {
-		if (!existsSync(configPath)) {
-			return {};
-		}
-		const content = readFileSync(configPath, "utf-8");
-		return JSON.parse(content);
-	} catch (error) {
-		console.error(`Failed to read ${getConfigLabel()}:`, error);
-		return {};
-	}
+	return readConfigFile(configPath, getConfigLabel());
 }
 
 export function readClaudeExtConfig(): ClaudeConfig {
-	try {
-		if (!existsSync(CLAUDE_EXT_CONFIG_PATH)) {
-			return {};
-		}
-		const content = readFileSync(CLAUDE_EXT_CONFIG_PATH, "utf-8");
-		return JSON.parse(content);
-	} catch (error) {
-		console.error("Failed to read ~/.claude-ext.json:", error);
+	return readConfigFile(CLAUDE_EXT_CONFIG_PATH, "~/.claude-ext.json");
+}
+
+/**
+ * Only a missing file counts as empty. Anything unreadable must throw: callers
+ * write the config back, so returning {} here would erase the user's file.
+ */
+function readConfigFile(path: string, label: string): ClaudeConfig {
+	if (!existsSync(path)) {
 		return {};
 	}
+
+	let config: unknown;
+	try {
+		config = JSON.parse(readFileSync(path, "utf-8"));
+	} catch (error) {
+		const reason = error instanceof Error ? error.message : String(error);
+		throw new Error(`Cannot read ${label}, so nothing was changed: ${reason}`);
+	}
+
+	if (typeof config !== "object" || config === null || Array.isArray(config)) {
+		throw new Error(
+			`Cannot read ${label}, so nothing was changed: expected a JSON object`,
+		);
+	}
+	return config as ClaudeConfig;
 }
 
 export function writeClaudeConfig(config: ClaudeConfig): void {
