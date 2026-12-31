@@ -1,6 +1,7 @@
 src/
 tsconfig.json
 biome.json
+pnpm-workspace.yaml
 .git/
 .gitignore
 node_modules/

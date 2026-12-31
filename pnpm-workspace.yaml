@@ -1,0 +1,5 @@
+# pnpm settings for this repository. https://pnpm.io/settings
+
+# Dependencies allowed to run install scripts. esbuild comes in through tsx.
+allowBuilds:
+  esbuild: true
