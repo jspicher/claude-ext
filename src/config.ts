@@ -3,59 +3,20 @@ import { homedir } from "os";
 import { join, dirname } from "path";
 import type { ClaudeConfig } from "./types.js";
 
-const CLAUDE_SETTINGS_PATH = join(homedir(), ".claude", "settings.json");
-const CLAUDE_LEGACY_CONFIG_PATH = join(homedir(), ".claude.json");
+/**
+ * Claude Code stores MCP servers in ~/.claude.json (user/local scope).
+ * NOT in ~/.claude/settings.json -- that file is for settings only
+ * and mcpServers there are silently ignored by Claude Code.
+ * See: https://github.com/anthropics/claude-code/issues/24477
+ */
+const CLAUDE_CONFIG_PATH = join(homedir(), ".claude.json");
 const CLAUDE_EXT_CONFIG_PATH = join(homedir(), ".claude-ext.json");
 
-/**
- * Detect which config file holds MCP servers.
- * Prefers ~/.claude/settings.json (v2.1.61+), falls back to ~/.claude.json (legacy).
- */
-function detectConfigPath(): string {
-	// If settings.json exists and has mcpServers, use it
-	if (existsSync(CLAUDE_SETTINGS_PATH)) {
-		try {
-			const content = readFileSync(CLAUDE_SETTINGS_PATH, "utf-8");
-			const parsed = JSON.parse(content);
-			if (parsed.mcpServers) {
-				return CLAUDE_SETTINGS_PATH;
-			}
-		} catch {
-			// Fall through
-		}
-	}
-
-	// If legacy .claude.json has mcpServers, use it
-	if (existsSync(CLAUDE_LEGACY_CONFIG_PATH)) {
-		try {
-			const content = readFileSync(CLAUDE_LEGACY_CONFIG_PATH, "utf-8");
-			const parsed = JSON.parse(content);
-			if (parsed.mcpServers) {
-				return CLAUDE_LEGACY_CONFIG_PATH;
-			}
-		} catch {
-			// Fall through
-		}
-	}
-
-	// Default to settings.json for new installations
-	return CLAUDE_SETTINGS_PATH;
-}
-
-let resolvedConfigPath: string | null = null;
-
 export function getConfigPath(): string {
-	if (!resolvedConfigPath) {
-		resolvedConfigPath = detectConfigPath();
-	}
-	return resolvedConfigPath;
+	return CLAUDE_CONFIG_PATH;
 }
 
 export function getConfigLabel(): string {
-	const p = getConfigPath();
-	if (p === CLAUDE_SETTINGS_PATH) {
-		return "~/.claude/settings.json";
-	}
 	return "~/.claude.json";
 }
 
